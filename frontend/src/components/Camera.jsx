@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recordPose } from "./recordPose";
-import { drawFrame, SIMULATED_SCALE } from "./drawFrame";
+import { drawFrame } from "./drawFrame";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DELAYS = [3, 5, 10];
@@ -21,9 +21,8 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
   const [taken, setTaken] = useState([]);
 
   const [wide, setWide] = useState(false); // 0.5x selected
-  const [simulated, setSimulated] = useState(false);
+  const [canWide, setCanWide] = useState(false); // this phone has a real 0.5x
   const ratio = frameWidth / frameHeight;
-  const scale = simulated ? SIMULATED_SCALE : 1;
 
   const stopCamera = useCallback(() => {
     reqRef.current += 1;
@@ -41,29 +40,44 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
       const open = (source) =>
         navigator.mediaDevices.getUserMedia({ video: { ...source, ...size }, audio: false });
       let stream = await open({ facingMode: facing });
-      let fake = false;
 
-      // 1) zoom built into this camera  2) a separate ultra wide lens  3) simulated
-      const track = stream.getVideoTracks()[0];
-      const zoom = track.getCapabilities?.().zoom;
-      if (zoom && zoom.min < 1) {
-        const value = wide ? Math.max(0.5, zoom.min) : 1;
-        await track.applyConstraints({ advanced: [{ zoom: value }] }).catch(() => {
-          fake = wide;
-        });
-      } else if (wide) {
+      // Real 0.5x only: either the camera can zoom below 1, or there is a separate ultra wide lens
+      if (facing === "environment") {
+        const track = stream.getVideoTracks()[0];
+        const zoom = track.getCapabilities?.().zoom;
         const devices = await navigator.mediaDevices.enumerateDevices();
         const lens = devices.find(
           (d) =>
             d.kind === "videoinput" &&
             /ultra.?wide/i.test(d.label) &&
-            /back|rear/i.test(d.label) === (facing === "environment"),
+            /back|rear/i.test(d.label),
         );
-        if (lens) {
-          stream.getTracks().forEach((t) => t.stop());
-          stream = await open({ deviceId: { exact: lens.deviceId } });
-        } else {
-          fake = true;
+        const canZoom = Boolean(zoom && zoom.min < 1);
+        let ok = canZoom || Boolean(lens);
+
+        let zoomed = false;
+        if (canZoom) {
+          const value = wide ? Math.max(0.5, zoom.min) : 1;
+          zoomed = await track.applyConstraints({ advanced: [{ zoom: value }] }).then(
+            () => true,
+            () => false,
+          );
+          if (!zoomed) ok = Boolean(lens);
+        }
+
+        if (wide && !zoomed && lens) {
+          stream.getTracks().forEach((t) => t.stop()); // phones allow one camera at a time
+          try {
+            stream = await open({ deviceId: { exact: lens.deviceId } });
+          } catch {
+            ok = false;
+            stream = await open({ facingMode: facing });
+          }
+        }
+
+        if (id === reqRef.current) {
+          setCanWide(ok);
+          if (!ok) setWide(false);
         }
       }
 
@@ -71,7 +85,6 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
-      setSimulated(fake);
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -108,7 +121,7 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
         ctx.translate(c.width, 0);
         ctx.scale(-1, 1); // mirror so the photo matches the preview
       }
-      drawFrame(ctx, v, c.width, c.height, simulated);
+      drawFrame(ctx, v, c.width, c.height);
       c.toBlob((blob) => resolve(URL.createObjectURL(blob)), "image/jpeg", 0.92);
     });
 
@@ -119,7 +132,7 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
     const urls = [];
     const clips = []; // one posing clip per photo
     for (let i = 0; i < shots; i++) {
-      recorderRef.current = recordPose(videoRef.current, ratio, facing === "user", simulated);
+      recorderRef.current = recordPose(videoRef.current, ratio, facing === "user");
       for (let s = delay; s > 0; s--) {
         if (cancelRef.current) return;
         setCount(s);
@@ -148,25 +161,12 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
           aspectRatio: `${frameWidth} / ${frameHeight}`,
         }}
       >
-        {simulated && (
-          <video
-            ref={(el) => {
-              if (el && el.srcObject !== streamRef.current) el.srcObject = streamRef.current;
-            }}
-            autoPlay
-            playsInline
-            muted
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover blur-xl"
-            style={{ transform: facing === "user" ? "scaleX(-1)" : "none" }}
-          />
-        )}
         <video
           ref={videoRef}
           playsInline
           muted
-          className={`absolute inset-0 h-full w-full ${simulated ? "object-contain" : "object-cover"}`}
-          style={{ transform: `scale(${facing === "user" ? -scale : scale}, ${scale})` }}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ transform: facing === "user" ? "scaleX(-1)" : "none" }}
         />
 
         {status !== "ready" && (
@@ -192,6 +192,28 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
           </div>
         )}
 
+        {status === "ready" && facing === "environment" && canWide && !running && (
+          <div
+            className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 rounded-full bg-black/40 p-1"
+            role="group"
+            aria-label="Zoom"
+          >
+            {[true, false].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                aria-pressed={wide === value}
+                onClick={() => setWide(value)}
+                className={`flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-xs font-bold transition ${
+                  wide === value ? "scale-110 text-yellow-300" : "text-white"
+                }`}
+              >
+                {value ? (wide ? "0.5×" : ".5") : wide ? "1" : "1×"}
+              </button>
+            ))}
+          </div>
+        )}
+
         {count !== null && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
             <span
@@ -210,30 +232,10 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
         />
       </div>
 
-      {facing === "environment" && (
-        <div className="flex flex-col items-center gap-1">
-          <div className="flex gap-1 rounded-full bg-ink-950 p-1" role="group" aria-label="Zoom">
-            {[true, false].map((value) => (
-              <button
-                key={String(value)}
-                type="button"
-                disabled={running}
-                aria-pressed={wide === value}
-                onClick={() => setWide(value)}
-                className={`rounded-full px-4 py-1.5 text-sm font-bold disabled:opacity-50 ${
-                  wide === value ? "bg-burgundy-500 text-burgundy-100" : "text-burgundy-200"
-                }`}
-              >
-                {value ? "0.5x" : "1x"}
-              </button>
-            ))}
-          </div>
-          {simulated && (
-            <p className="text-center text-xs text-burgundy-200/70">
-              Simulated 0.5x: this camera can’t go wider here.
-            </p>
-          )}
-        </div>
+      {status === "ready" && facing === "environment" && !canWide && (
+        <p className="text-center text-xs text-burgundy-200/70">
+          0.5x isn’t available in this browser on this phone.
+        </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -264,6 +266,7 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
           disabled={running}
           onClick={() => {
             setWide(false);
+            setCanWide(false);
             setFacing((f) => (f === "user" ? "environment" : "user"));
           }}
           className="rounded-full bg-ink-700 px-4 py-1.5 text-sm font-semibold text-burgundy-200 hover:bg-ink-600 disabled:opacity-50"
