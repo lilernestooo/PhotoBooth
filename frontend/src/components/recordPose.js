@@ -1,14 +1,14 @@
+import { drawFrame } from "./drawFrame";
+
 export const TYPES = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
 // Records what the preview shows (same crop and mirroring).
 // Returns null if the browser can't record, so photos still work.
-export function recordPose(video, ratio, mirrored) {
+export function recordPose(video, ratio, mirrored, simulated) {
   if (typeof MediaRecorder === "undefined") return null;
 
   const sw = Math.min(video.videoWidth, video.videoHeight * ratio);
   const sh = sw / ratio;
-  const sx = (video.videoWidth - sw) / 2;
-  const sy = (video.videoHeight - sh) / 2;
   const scale = Math.min(1, 720 / sw);
 
   const canvas = document.createElement("canvas");
@@ -21,7 +21,7 @@ export function recordPose(video, ratio, mirrored) {
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
   }
-  const draw = () => ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  const draw = () => drawFrame(ctx, video, canvas.width, canvas.height, simulated);
 
   let timer;
   let stream;
