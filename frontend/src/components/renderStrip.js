@@ -23,7 +23,7 @@ const MID = [128, 0, 32];
 const LIGHT = [255, 226, 232];
 
 // Pixel based so it behaves the same in every browser (ctx.filter is not in Safari).
-function applyColor(ctx, w, h, f) {
+export function applyColor(ctx, w, h, f) {
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
   const { brightness, contrast, saturation, warmth, sepia, grayscale, wine } = f;
@@ -87,7 +87,7 @@ function applyColor(ctx, w, h, f) {
   ctx.putImageData(img, 0, 0);
 }
 
-function applyVignette(ctx, w, h, amount) {
+export function applyVignette(ctx, w, h, amount) {
   if (!amount) return;
   const g = ctx.createRadialGradient(
     w / 2,

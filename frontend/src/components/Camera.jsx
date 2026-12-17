@@ -88,8 +88,9 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
     setRunning(true);
     setTaken([]);
     const urls = [];
-    recorderRef.current = recordPose(videoRef.current, ratio, facing === "user");
+    const clips = []; // one posing clip per photo
     for (let i = 0; i < shots; i++) {
+      recorderRef.current = recordPose(videoRef.current, ratio, facing === "user");
       for (let s = delay; s > 0; s--) {
         if (cancelRef.current) return;
         setCount(s);
@@ -99,14 +100,14 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
       setCount(null);
       setFlash(true);
       urls.push(await grabFrame());
+      clips.push((await recorderRef.current?.stop()) ?? null);
       setTaken([...urls]);
       setTimeout(() => setFlash(false), 150);
       await sleep(600);
     }
-    const video = (await recorderRef.current?.stop()) ?? null;
     if (cancelRef.current) return;
     setRunning(false);
-    onComplete(urls, video);
+    onComplete(urls, clips.every(Boolean) ? clips : null);
   };
 
   return (
@@ -168,7 +169,11 @@ export default function Camera({ shots, frameWidth = 4, frameHeight = 3, onCompl
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Countdown length">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Countdown length"
+        >
           <span className="text-sm text-burgundy-200/80">Timer</span>
           {DELAYS.map((d) => (
             <button

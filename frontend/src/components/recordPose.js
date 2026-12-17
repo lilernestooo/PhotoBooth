@@ -1,4 +1,4 @@
-const TYPES = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+export const TYPES = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
 // Records what the preview shows (same crop and mirroring).
 // Returns null if the browser can't record, so photos still work.
@@ -38,6 +38,7 @@ export function recordPose(video, ratio, mirrored) {
     const chunks = [];
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     recorder.start(1000);
+    const startedAt = performance.now();
     timer = setInterval(draw, 1000 / 30);
 
     return {
@@ -46,7 +47,10 @@ export function recordPose(video, ratio, mirrored) {
           const done = () => {
             release();
             const type = recorder.mimeType || mimeType || "video/webm";
-            resolve(chunks.length ? new Blob(chunks, { type }) : null);
+            if (!chunks.length) return resolve(null);
+            const clip = new Blob(chunks, { type });
+            clip.seconds = (performance.now() - startedAt) / 1000;
+            resolve(clip);
           };
           if (recorder.state === "inactive") return done();
           recorder.onstop = done;
