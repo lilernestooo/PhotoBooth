@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Reveal from "../components/Reveal";
 
 const FRAME_TONES = [
   "from-burgundy-300 to-burgundy-600",
@@ -16,11 +17,13 @@ function HeroStrip() {
     >
       <div className="space-y-2">
         {FRAME_TONES.map((tone, i) => (
-          <div key={i} className={`aspect-[4/3] rounded-md bg-gradient-to-br ${tone}`} />
+          <Reveal key={i} delay={300 + i * 150}>
+            <div className={`aspect-[4/3] rounded-md bg-gradient-to-br ${tone}`} />
+          </Reveal>
         ))}
       </div>
       <p className="pb-1 pt-3 text-center font-display text-xs italic text-burgundy-100 sm:text-sm">
-        After dark
+        Edit Own Caption
       </p>
     </div>
   );
@@ -37,7 +40,7 @@ const FEATURES = [
   },
   {
     title: "Keep it private",
-    body: "Everything happens in your browser. Photos never leave your device, and you download the result as a PNG.",
+    body: "Everything happens in your browser. Photos and videos never leave your device unless you share them.",
   },
 ];
 
@@ -49,35 +52,41 @@ export default function Home() {
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-12 md:py-24">
           <div className="min-w-0">
-            <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-burgundy-100 sm:text-6xl lg:text-7xl">
-              Pose. Print.
-              <br />
-              <span className="font-semibold italic text-burgundy-300">Keep the memories.</span>
-            </h1>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-burgundy-200/90 sm:mt-6 sm:text-lg">
-              A photobooth that lives in your browser. Snap a few frames, dress them up, and save
-              the strip to your phone or computer.
-            </p>
-            <div className="mt-8">
+            <Reveal>
+              <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-burgundy-100 sm:text-6xl lg:text-7xl">
+                Pose. Print.
+                <br />
+                <span className="font-semibold italic text-burgundy-300">Keep the memories.</span>
+              </h1>
+            </Reveal>
+            <Reveal delay={150}>
+              <p className="mt-5 max-w-md text-base leading-relaxed text-burgundy-200/90 sm:mt-6 sm:text-lg">
+                A photobooth that lives in your browser. Snap a few frames, dress them up, and save
+                the strip to your phone or computer.
+              </p>
+            </Reveal>
+            <Reveal delay={300} className="mt-8">
               <Link
                 to="/booth"
                 className="inline-block w-full rounded-full bg-burgundy-500 px-7 py-3.5 text-center font-bold text-burgundy-100 shadow-lg shadow-burgundy-900/60 transition hover:bg-burgundy-400 sm:w-auto"
               >
                 Start the booth
               </Link>
-            </div>
+            </Reveal>
           </div>
-          <div className="min-w-0 py-2">
+          <Reveal delay={200} className="py-2">
             <HeroStrip />
-          </div>
+          </Reveal>
         </section>
 
         <section className="grid gap-4 pb-16 sm:pb-20 md:grid-cols-3">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="rounded-2xl border border-burgundy-800/70 bg-ink-800/80 p-5 sm:p-6">
-              <h2 className="font-display text-xl font-semibold text-burgundy-100">{f.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-burgundy-200/80">{f.body}</p>
-            </div>
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 150}>
+              <div className="h-full rounded-2xl border border-burgundy-800/70 bg-ink-800/80 p-5 sm:p-6">
+                <h2 className="font-display text-xl font-semibold text-burgundy-100">{f.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-burgundy-200/80">{f.body}</p>
+              </div>
+            </Reveal>
           ))}
         </section>
       </main>
