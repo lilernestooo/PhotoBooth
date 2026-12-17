@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Reveal from "../components/Reveal";
+import homeLogo from "../assets/logo-booth.png";
 
 const FRAME_TONES = [
   "from-burgundy-300 to-burgundy-600",
@@ -50,9 +51,14 @@ export default function Home() {
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-12 md:py-24">
-          <div className="min-w-0">
+        <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-12 md:py-8">
+          <div className="min-w-0 text-center md:text-left">
             <Reveal>
+            <img
+            src={homeLogo}
+            alt="lilernestooo Photobooth"
+            className="mx-auto mb-4 h-auto w-64 max-w-full sm:w-80 md:mx-0"
+                />
               <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-burgundy-100 sm:text-6xl lg:text-7xl">
                 Pose. Print.
                 <br />
@@ -60,7 +66,7 @@ export default function Home() {
               </h1>
             </Reveal>
             <Reveal delay={150}>
-              <p className="mt-5 max-w-md text-base leading-relaxed text-burgundy-200/90 sm:mt-6 sm:text-lg">
+              <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-burgundy-200/90 sm:mt-6 sm:text-lg md:mx-0">
                 A photobooth that lives in your browser. Snap a few frames, dress them up, and save
                 the strip to your phone or computer.
               </p>

@@ -19,7 +19,7 @@ export default function Navbar() {
           className="whitespace-nowrap font-['Bodoni_Moda',Didot,serif] text-2xl font-medium italic leading-tight text-burgundy-100 sm:text-[1.75rem]"
         >
           lilernestooo{" "}
-          <span className="font-normal not-italic text-burgundy-300">PhotoBooth</span>
+          <span className="font-normal not-italic text-burgundy-300">Booth</span>
         </Link>
         <div className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:items-center">
           <NavLink to="/" end className={linkClass}>
